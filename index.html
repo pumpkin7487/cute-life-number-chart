@@ -1,0 +1,1308 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>生命靈數命盤計算器</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --bg: #f5f6f2;
+      --surface: #ffffff;
+      --surface-soft: #f0f4ee;
+      --surface-warm: #fff9ef;
+      --text: #1f2722;
+      --muted: #657168;
+      --line: #dce2dd;
+      --accent: #276749;
+      --accent-dark: #184a35;
+      --accent-soft: #dcefe5;
+      --blue: #253b91;
+      --gold: #b7791f;
+      --danger: #9a3412;
+      --wash-a: rgba(39, 103, 73, 0.1);
+      --wash-b: rgba(37, 59, 145, 0.08);
+      --focus-ring: rgba(39, 103, 73, 0.14);
+      --shadow: 0 18px 44px rgba(36, 48, 40, 0.11);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background:
+        linear-gradient(135deg, var(--wash-a), transparent 38%),
+        linear-gradient(315deg, var(--wash-b), transparent 36%),
+        var(--bg);
+      color: var(--text);
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      line-height: 1.55;
+    }
+
+    .app {
+      width: min(1200px, calc(100% - 32px));
+      margin: 0 auto;
+      padding: 36px 0;
+    }
+
+    .header {
+      display: grid;
+      gap: 8px;
+      margin-bottom: 22px;
+    }
+
+    h1,
+    h2,
+    h3,
+    p {
+      margin-top: 0;
+    }
+
+    h1 {
+      margin-bottom: 0;
+      font-size: clamp(2rem, 5vw, 3.6rem);
+      line-height: 1.08;
+      letter-spacing: 0;
+    }
+
+    .subtitle {
+      max-width: 760px;
+      margin-bottom: 0;
+      color: var(--muted);
+      font-size: 1rem;
+    }
+
+    .shell {
+      display: grid;
+      grid-template-columns: 360px 1fr;
+      gap: 20px;
+      align-items: start;
+    }
+
+    .panel,
+    .results {
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.92);
+      box-shadow: var(--shadow);
+    }
+
+    .panel {
+      position: sticky;
+      top: 20px;
+      padding: 22px;
+    }
+
+    .field {
+      display: grid;
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+
+    .hint {
+      color: var(--muted);
+      font-size: 0.84rem;
+    }
+
+    .theme-picker {
+      display: grid;
+      gap: 10px;
+      margin-bottom: 18px;
+    }
+
+    .theme-options {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    .theme-choice {
+      min-width: 0;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: var(--surface);
+      cursor: pointer;
+      overflow: hidden;
+      transition: border-color 160ms ease, box-shadow 160ms ease, transform 160ms ease;
+    }
+
+    .theme-choice:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 10px 22px rgba(36, 48, 40, 0.12);
+    }
+
+    .theme-choice.is-selected {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px var(--focus-ring);
+    }
+
+    .theme-choice input {
+      position: absolute;
+      inline-size: 1px;
+      block-size: 1px;
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .theme-choice img {
+      display: block;
+      width: 100%;
+      aspect-ratio: 1;
+      object-fit: cover;
+    }
+
+    .theme-name {
+      display: block;
+      padding: 6px 4px 7px;
+      color: var(--text);
+      font-size: 0.72rem;
+      font-weight: 850;
+      text-align: center;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    label {
+      color: var(--text);
+      font-weight: 760;
+      font-size: 0.95rem;
+    }
+
+    input {
+      width: 100%;
+      min-height: 46px;
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      padding: 10px 12px;
+      background: #fff;
+      color: var(--text);
+      font: inherit;
+      outline: none;
+      transition: border-color 160ms ease, box-shadow 160ms ease;
+    }
+
+    input:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 4px var(--focus-ring);
+    }
+
+    button {
+      width: 100%;
+      min-height: 48px;
+      border: 0;
+      border-radius: 6px;
+      padding: 11px 16px;
+      background: var(--accent);
+      color: #fff;
+      font: inherit;
+      font-weight: 850;
+      cursor: pointer;
+      transition: background 160ms ease, transform 160ms ease;
+    }
+
+    button:hover {
+      background: var(--accent-dark);
+    }
+
+    button:active {
+      transform: translateY(1px);
+    }
+
+    .message {
+      min-height: 24px;
+      margin-top: 14px;
+      color: var(--danger);
+      font-size: 0.92rem;
+      font-weight: 700;
+    }
+
+    .results {
+      min-height: 560px;
+      padding: 22px;
+    }
+
+    .empty {
+      min-height: 516px;
+      display: grid;
+      place-items: center;
+      border: 1px dashed var(--line);
+      border-radius: 8px;
+      color: var(--muted);
+      text-align: center;
+      padding: 28px;
+    }
+
+    .result-grid {
+      display: grid;
+      gap: 18px;
+    }
+
+    .section {
+      display: grid;
+      gap: 12px;
+    }
+
+    .section-title {
+      margin: 0;
+      font-size: 1.08rem;
+    }
+
+    .overview {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .info-box,
+    .code-box,
+    .missing-box,
+    .plain-box,
+    .summary-box {
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: var(--surface);
+      padding: 14px;
+    }
+
+    .label {
+      display: block;
+      color: var(--muted);
+      font-size: 0.8rem;
+      font-weight: 800;
+      margin-bottom: 5px;
+    }
+
+    .value {
+      display: block;
+      font-size: 1.2rem;
+      font-weight: 880;
+      overflow-wrap: anywhere;
+    }
+
+    .value.large {
+      color: var(--accent-dark);
+      font-size: 2rem;
+      line-height: 1;
+    }
+
+    .birthday-digits {
+      display: grid;
+      grid-template-columns: repeat(8, minmax(0, 1fr));
+      gap: 7px;
+    }
+
+    .digit {
+      min-height: 46px;
+      display: grid;
+      place-items: center;
+      border: 1px solid rgba(39, 103, 73, 0.25);
+      border-radius: 7px;
+      background: #fff;
+      color: var(--accent);
+      font-size: 1.35rem;
+      font-weight: 920;
+    }
+
+    .chart-layout {
+      display: grid;
+      grid-template-columns: 1fr minmax(280px, 420px) 1fr;
+      gap: 14px;
+      align-items: center;
+    }
+
+    .chart-side {
+      display: grid;
+      gap: 12px;
+    }
+
+    .chart-side.left {
+      justify-items: end;
+    }
+
+    .chart-side.right {
+      justify-items: start;
+    }
+
+    .chart {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(58px, 1fr));
+      grid-template-areas:
+        ". top top ."
+        ". m1 m2 ."
+        "b1 b2 b3 b4";
+      gap: 10px;
+      padding: 18px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: var(--surface-soft);
+    }
+
+    .number-cell {
+      min-height: 82px;
+      display: grid;
+      place-items: center;
+      gap: 4px;
+      border: 2px solid rgba(101, 113, 104, 0.55);
+      border-radius: 8px;
+      background: #fff;
+      text-align: center;
+      padding: 10px 8px;
+    }
+
+    .number-cell .cell-name {
+      color: var(--muted);
+      font-size: 0.76rem;
+      font-weight: 830;
+    }
+
+    .number-cell .cell-value {
+      color: #111;
+      font-size: 2rem;
+      line-height: 1;
+      font-weight: 950;
+    }
+
+    .number-cell.main .cell-value {
+      color: #16a15f;
+    }
+
+    .top { grid-area: top; }
+    .m1 { grid-area: m1; }
+    .m2 { grid-area: m2; }
+    .b1 { grid-area: b1; }
+    .b2 { grid-area: b2; }
+    .b3 { grid-area: b3; }
+    .b4 { grid-area: b4; }
+
+    .extension-card {
+      width: min(100%, 260px);
+      display: grid;
+      gap: 8px;
+      border: 1px solid #d0a46c;
+      border-radius: 8px;
+      background: #fffdf8;
+      padding: 12px;
+    }
+
+    .extension-title {
+      color: var(--blue);
+      font-weight: 900;
+      line-height: 1.25;
+    }
+
+    .extension-row {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      font-size: 0.95rem;
+    }
+
+    .extension-row strong {
+      font-size: 1.1rem;
+      letter-spacing: 0.02em;
+    }
+
+    .timeline {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .code-box {
+      display: grid;
+      gap: 10px;
+    }
+
+    .code-main {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 10px;
+      padding-bottom: 9px;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .code-title {
+      font-weight: 880;
+    }
+
+    .code-number {
+      color: var(--accent-dark);
+      font-size: 2rem;
+      font-weight: 950;
+      line-height: 1;
+    }
+
+    .small-text {
+      margin: 0;
+      color: var(--muted);
+      font-size: 0.9rem;
+    }
+
+    .code-pairs,
+    .missing-list,
+    .keyword-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      min-height: 30px;
+      border-radius: 999px;
+      background: var(--accent-soft);
+      color: var(--accent-dark);
+      padding: 5px 10px;
+      font-size: 0.9rem;
+      font-weight: 820;
+    }
+
+    .pill.gold {
+      background: #faedcd;
+      color: #7a4d10;
+    }
+
+    .plain-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .summary-box {
+      background: var(--surface-warm);
+    }
+
+    .summary-line {
+      margin: 0;
+      font-size: 1rem;
+    }
+
+    .meaning-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .meaning-card {
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: #fff;
+      padding: 12px;
+    }
+
+    .meaning-card strong {
+      display: block;
+      color: var(--accent-dark);
+      font-size: 1rem;
+      margin-bottom: 4px;
+    }
+
+    .meaning-card p {
+      margin: 0;
+      color: var(--muted);
+      font-size: 0.88rem;
+    }
+
+    @media (max-width: 980px) {
+      .shell,
+      .chart-layout {
+        grid-template-columns: 1fr;
+      }
+
+      .panel {
+        position: static;
+      }
+
+      .chart-side.left,
+      .chart-side.right {
+        justify-items: stretch;
+      }
+
+      .extension-card {
+        width: 100%;
+      }
+    }
+
+    @media (max-width: 760px) {
+      .overview,
+      .timeline,
+      .plain-grid,
+      .meaning-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .app {
+        width: min(100% - 24px, 1200px);
+        padding: 24px 0;
+      }
+    }
+
+    @media (max-width: 520px) {
+      .results,
+      .panel {
+        padding: 16px;
+      }
+
+      .chart {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 7px;
+        padding: 10px;
+      }
+
+      .number-cell {
+        min-height: 70px;
+        padding: 8px 4px;
+      }
+
+      .number-cell .cell-value {
+        font-size: 1.55rem;
+      }
+
+      .birthday-digits {
+        gap: 5px;
+      }
+
+      .digit {
+        min-height: 38px;
+        font-size: 1.1rem;
+      }
+
+      .theme-options {
+        grid-template-columns: repeat(5, minmax(44px, 1fr));
+        gap: 6px;
+      }
+
+      .theme-name {
+        font-size: 0.66rem;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <header class="header">
+      <h1>生命靈數命盤計算器</h1>
+      <p class="subtitle">輸入生日即可產生命盤、三段人生主題與平實解讀；若知道姓名筆畫，也可以補上姓名塔羅數字。</p>
+    </header>
+
+    <div class="shell">
+      <form class="panel" id="calculatorForm">
+        <div class="theme-picker" aria-label="配色風格">
+          <label>配色風格</label>
+          <div class="theme-options" id="themeOptions"></div>
+          <span class="hint">點選上方小圖即可換成不同的命盤配色。</span>
+        </div>
+
+        <div class="field">
+          <label for="name">姓名</label>
+          <input id="name" name="name" type="text" autocomplete="name" placeholder="例如：劉力君" required>
+        </div>
+
+        <div class="field">
+          <label for="birthday">出生年月日</label>
+          <input id="birthday" name="birthday" type="date" required>
+        </div>
+
+        <div class="field">
+          <label for="nameStrokes">姓名筆畫（選填）</label>
+          <input id="nameStrokes" name="nameStrokes" type="text" inputmode="numeric" placeholder="例如：15,2,7">
+          <span class="hint">不同筆畫派別可能不同，這裡讓你自行輸入，系統會加總後化成 1~9。</span>
+        </div>
+
+        <button type="submit">計算命盤</button>
+        <div class="message" id="message" aria-live="polite"></div>
+      </form>
+
+      <section class="results" id="results" aria-live="polite">
+        <div class="empty">請輸入姓名與生日，按下計算後會在這裡看到完整命盤。</div>
+      </section>
+    </div>
+  </main>
+
+  <script>
+    const form = document.querySelector("#calculatorForm");
+    const results = document.querySelector("#results");
+    const message = document.querySelector("#message");
+    const themeOptions = document.querySelector("#themeOptions");
+
+    const themes = [
+      {
+        id: "melon",
+        name: "蜜瓜綠",
+        image: makeThemeImage("#dff4d8", "#69b578", "#f7d774", "leaf"),
+        vars: {
+          "--bg": "#f5f6f2",
+          "--surface": "#ffffff",
+          "--surface-soft": "#f0f4ee",
+          "--surface-warm": "#fff9ef",
+          "--text": "#1f2722",
+          "--muted": "#657168",
+          "--line": "#dce2dd",
+          "--accent": "#276749",
+          "--accent-dark": "#184a35",
+          "--accent-soft": "#dcefe5",
+          "--blue": "#253b91",
+          "--gold": "#b7791f",
+          "--danger": "#9a3412",
+          "--wash-a": "rgba(39, 103, 73, 0.1)",
+          "--wash-b": "rgba(37, 59, 145, 0.08)",
+          "--focus-ring": "rgba(39, 103, 73, 0.14)"
+        }
+      },
+      {
+        id: "peach",
+        name: "蜜桃粉",
+        image: makeThemeImage("#ffe1e8", "#f58aa8", "#ffd166", "heart"),
+        vars: {
+          "--bg": "#fff7f7",
+          "--surface": "#ffffff",
+          "--surface-soft": "#fff0f3",
+          "--surface-warm": "#fff8e8",
+          "--text": "#312329",
+          "--muted": "#7a6570",
+          "--line": "#ead7dd",
+          "--accent": "#c44569",
+          "--accent-dark": "#8f2f4b",
+          "--accent-soft": "#ffe1ea",
+          "--blue": "#6b3fa0",
+          "--gold": "#bd7a19",
+          "--danger": "#a33131",
+          "--wash-a": "rgba(196, 69, 105, 0.11)",
+          "--wash-b": "rgba(245, 138, 168, 0.13)",
+          "--focus-ring": "rgba(196, 69, 105, 0.16)"
+        }
+      },
+      {
+        id: "sky",
+        name: "晴空藍",
+        image: makeThemeImage("#dff4ff", "#5aa9e6", "#ffffff", "cloud"),
+        vars: {
+          "--bg": "#f4fbff",
+          "--surface": "#ffffff",
+          "--surface-soft": "#eaf6ff",
+          "--surface-warm": "#f4f9ef",
+          "--text": "#1f2937",
+          "--muted": "#607080",
+          "--line": "#d4e3ed",
+          "--accent": "#247ba0",
+          "--accent-dark": "#15516d",
+          "--accent-soft": "#d9effa",
+          "--blue": "#1d4ed8",
+          "--gold": "#a16207",
+          "--danger": "#9f1239",
+          "--wash-a": "rgba(36, 123, 160, 0.12)",
+          "--wash-b": "rgba(90, 169, 230, 0.13)",
+          "--focus-ring": "rgba(36, 123, 160, 0.16)"
+        }
+      },
+      {
+        id: "berry",
+        name: "莓果紫",
+        image: makeThemeImage("#f2e8ff", "#9f7aea", "#f6ad55", "star"),
+        vars: {
+          "--bg": "#fbf7ff",
+          "--surface": "#ffffff",
+          "--surface-soft": "#f2eaff",
+          "--surface-warm": "#fff6ec",
+          "--text": "#28233a",
+          "--muted": "#6d6378",
+          "--line": "#e1d6ec",
+          "--accent": "#805ad5",
+          "--accent-dark": "#553c9a",
+          "--accent-soft": "#eadcff",
+          "--blue": "#2b6cb0",
+          "--gold": "#b7791f",
+          "--danger": "#9f1239",
+          "--wash-a": "rgba(128, 90, 213, 0.1)",
+          "--wash-b": "rgba(246, 173, 85, 0.11)",
+          "--focus-ring": "rgba(128, 90, 213, 0.16)"
+        }
+      },
+      {
+        id: "cocoa",
+        name: "可可橘",
+        image: makeThemeImage("#fff2d8", "#e88935", "#8d6e63", "bean"),
+        vars: {
+          "--bg": "#fffaf1",
+          "--surface": "#ffffff",
+          "--surface-soft": "#fff2dc",
+          "--surface-warm": "#fff8eb",
+          "--text": "#30251d",
+          "--muted": "#75675c",
+          "--line": "#eadbc8",
+          "--accent": "#c05621",
+          "--accent-dark": "#8a3c16",
+          "--accent-soft": "#ffe3c2",
+          "--blue": "#24538a",
+          "--gold": "#9c5f16",
+          "--danger": "#9a3412",
+          "--wash-a": "rgba(192, 86, 33, 0.1)",
+          "--wash-b": "rgba(141, 110, 99, 0.09)",
+          "--focus-ring": "rgba(192, 86, 33, 0.16)"
+        }
+      }
+    ];
+
+    const numberMeanings = {
+      1: { title: "1 開創", text: "重視主導權與效率，適合把想法變成第一步。" },
+      2: { title: "2 協調", text: "感受力細，擅長傾聽、配合與關係中的平衡。" },
+      3: { title: "3 表達", text: "有創意與感染力，適合用文字、說話或作品傳遞自己。" },
+      4: { title: "4 穩定", text: "講求秩序與責任，適合打底、規劃與長期累積。" },
+      5: { title: "5 變動", text: "需要自由與新鮮感，適合探索、溝通與彈性應變。" },
+      6: { title: "6 照顧", text: "重視承諾、審美與照顧他人，也要記得照顧自己。" },
+      7: { title: "7 內省", text: "喜歡思考與研究，需要安靜空間整理內在答案。" },
+      8: { title: "8 執行", text: "重視成果、資源與影響力，適合管理與實際推進。" },
+      9: { title: "9 整合", text: "視野較大，容易看見整體，適合收斂經驗並服務更多人。" }
+    };
+
+    const zodiacAnimals = ["鼠", "牛", "虎", "兔", "龍", "蛇", "馬", "羊", "猴", "雞", "狗", "豬"];
+    const naYinElements = [
+      "金", "火", "木", "土", "金", "火", "水", "土", "金", "木",
+      "水", "土", "火", "木", "水", "金", "火", "木", "土", "金",
+      "火", "水", "土", "金", "木", "水", "土", "火", "木", "水"
+    ];
+    const westernSigns = [
+      { name: "摩羯座", start: "12-22", number: 1 },
+      { name: "水瓶座", start: "01-20", number: 2 },
+      { name: "雙魚座", start: "02-19", number: 3 },
+      { name: "牡羊座", start: "03-21", number: 1 },
+      { name: "金牛座", start: "04-20", number: 2 },
+      { name: "雙子座", start: "05-21", number: 3 },
+      { name: "巨蟹座", start: "06-22", number: 4 },
+      { name: "獅子座", start: "07-23", number: 5 },
+      { name: "處女座", start: "08-23", number: 6 },
+      { name: "天秤座", start: "09-23", number: 7 },
+      { name: "天蠍座", start: "10-24", number: 8 },
+      { name: "射手座", start: "11-23", number: 9 }
+    ];
+
+    function makeThemeImage(bg, primary, secondary, shape) {
+      const decorations = {
+        leaf: `<ellipse cx="62" cy="42" rx="21" ry="29" fill="${primary}" transform="rotate(28 62 42)"/><ellipse cx="82" cy="44" rx="16" ry="24" fill="${secondary}" transform="rotate(-28 82 44)"/>`,
+        heart: `<path d="M64 84 C33 62 34 31 55 31 C64 31 69 38 72 44 C75 38 81 31 90 31 C111 31 111 62 80 84 Z" fill="${primary}"/><circle cx="92" cy="30" r="10" fill="${secondary}"/>`,
+        cloud: `<circle cx="54" cy="62" r="22" fill="${secondary}"/><circle cx="75" cy="52" r="28" fill="${secondary}"/><circle cx="96" cy="64" r="20" fill="${secondary}"/><rect x="43" y="60" width="67" height="27" rx="14" fill="${secondary}"/>`,
+        star: `<path d="M72 25 L84 55 L116 57 L91 77 L99 108 L72 90 L45 108 L53 77 L28 57 L60 55 Z" fill="${primary}"/><circle cx="106" cy="34" r="9" fill="${secondary}"/>`,
+        bean: `<ellipse cx="72" cy="64" rx="34" ry="44" fill="${primary}" transform="rotate(25 72 64)"/><path d="M63 28 C79 45 82 73 66 99" fill="none" stroke="${secondary}" stroke-width="7" stroke-linecap="round"/>`
+      };
+      const svg = `
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 144">
+          <rect width="144" height="144" rx="30" fill="${bg}"/>
+          <circle cx="24" cy="30" r="12" fill="${secondary}" opacity=".5"/>
+          <circle cx="122" cy="108" r="17" fill="${primary}" opacity=".22"/>
+          ${decorations[shape]}
+          <circle cx="58" cy="70" r="4" fill="#2d2a27"/>
+          <circle cx="86" cy="70" r="4" fill="#2d2a27"/>
+          <path d="M63 84 Q72 92 81 84" fill="none" stroke="#2d2a27" stroke-width="4" stroke-linecap="round"/>
+        </svg>
+      `;
+
+      return `data:image/svg+xml;charset=UTF-8,${encodeURIComponent(svg)}`;
+    }
+
+    function applyTheme(themeId) {
+      const theme = themes.find((item) => item.id === themeId) || themes[0];
+
+      for (const [property, value] of Object.entries(theme.vars)) {
+        document.documentElement.style.setProperty(property, value);
+      }
+
+      document.querySelectorAll(".theme-choice").forEach((choice) => {
+        const isSelected = choice.dataset.theme === theme.id;
+        choice.classList.toggle("is-selected", isSelected);
+        choice.querySelector("input").checked = isSelected;
+      });
+
+      try {
+        localStorage.setItem("lifeChartTheme", theme.id);
+      } catch (error) {
+        console.warn("無法儲存配色偏好", error);
+      }
+    }
+
+    function renderThemeOptions() {
+      themeOptions.innerHTML = themes.map((theme) => `
+        <label class="theme-choice" data-theme="${theme.id}">
+          <input type="radio" name="theme" value="${theme.id}">
+          <img src="${theme.image}" alt="${theme.name}配色示意圖">
+          <span class="theme-name">${theme.name}</span>
+        </label>
+      `).join("");
+
+      themeOptions.addEventListener("change", (event) => {
+        if (event.target.name === "theme") {
+          applyTheme(event.target.value);
+        }
+      });
+
+      let savedTheme = "";
+      try {
+        savedTheme = localStorage.getItem("lifeChartTheme");
+      } catch (error) {
+        console.warn("無法讀取配色偏好", error);
+      }
+
+      applyTheme(savedTheme || themes[0].id);
+    }
+
+    /**
+     * 將任意正整數持續做位數相加，直到結果落在 1~9。
+     * 例如：1984 -> 1 + 9 + 8 + 4 = 22 -> 2 + 2 = 4。
+     */
+    function reduceToSingle(num) {
+      let current = Math.abs(Number(num));
+
+      while (current > 9) {
+        current = String(current)
+          .split("")
+          .reduce((sum, digit) => sum + Number(digit), 0);
+      }
+
+      return current;
+    }
+
+    function sumDigits(value) {
+      return String(value)
+        .split("")
+        .reduce((sum, digit) => sum + Number(digit), 0);
+    }
+
+    function parseBirthday(dateString) {
+      const [year, month, day] = dateString.split("-");
+
+      if (!year || !month || !day || year.length !== 4 || month.length !== 2 || day.length !== 2) {
+        throw new Error("請輸入完整的出生年月日。");
+      }
+
+      const date = new Date(`${dateString}T00:00:00`);
+      if (Number.isNaN(date.getTime())) {
+        throw new Error("日期格式不正確。");
+      }
+
+      return { year, month, day, date };
+    }
+
+    function escapeHtml(value) {
+      return String(value)
+        .replaceAll("&", "&amp;")
+        .replaceAll("<", "&lt;")
+        .replaceAll(">", "&gt;")
+        .replaceAll('"', "&quot;")
+        .replaceAll("'", "&#039;");
+    }
+
+    function parseNameStrokes(value) {
+      const trimmed = value.trim();
+      if (!trimmed) {
+        return [];
+      }
+
+      const strokes = trimmed
+        .split(/[,\s，、]+/)
+        .filter(Boolean)
+        .map((item) => Number(item));
+
+      if (strokes.some((item) => !Number.isInteger(item) || item <= 0)) {
+        throw new Error("姓名筆畫請輸入正整數，例如：15,2,7。");
+      }
+
+      return strokes;
+    }
+
+    function calculateAge(birthDate) {
+      const today = new Date();
+      let age = today.getFullYear() - birthDate.getFullYear();
+      const birthdayThisYear = new Date(today.getFullYear(), birthDate.getMonth(), birthDate.getDate());
+
+      if (today < birthdayThisYear) {
+        age -= 1;
+      }
+
+      return age;
+    }
+
+    function getAgeStage(age) {
+      if (age < 21) {
+        return "累積期（0~20歲）";
+      }
+
+      if (age <= 40) {
+        return "工作與朋友期（21~40歲）";
+      }
+
+      if (age <= 60) {
+        return "上司下屬與部屬期（41~60歲）";
+      }
+
+      return "晚年與家庭期（61歲以上）";
+    }
+
+    function getChineseZodiac(year) {
+      const animal = zodiacAnimals[(Number(year) - 4) % 12];
+      const cycleIndex = ((Number(year) - 1984) % 60 + 60) % 60;
+      const element = naYinElements[Math.floor(cycleIndex / 2)];
+
+      return `${element}${animal}`;
+    }
+
+    function getWesternSign(month, day) {
+      const md = `${month}-${day}`;
+      let sign = westernSigns[0];
+
+      for (const item of westernSigns) {
+        if (md >= item.start) {
+          sign = item;
+        }
+      }
+
+      return sign;
+    }
+
+    function joinNumbers(numbers) {
+      return numbers.join("");
+    }
+
+    function explainNumber(number) {
+      return numberMeanings[number] || { title: `${number}`, text: "這個數字可作為自我觀察的提示。" };
+    }
+
+    function calculateChart(name, birthday, nameStrokesValue) {
+      const { year, month, day, date } = parseBirthday(birthday);
+      const nameStrokes = parseNameStrokes(nameStrokesValue);
+      const age = calculateAge(date);
+
+      if (age < 0) {
+        throw new Error("出生日期不能晚於今天。");
+      }
+
+      // 第一部分：全字型主陣列，由底層、中層一路推到頂層。
+      const B1 = reduceToSingle(Number(day[0]) + Number(day[1]));
+      const B2 = reduceToSingle(Number(month[0]) + Number(month[1]));
+      const B3 = reduceToSingle(Number(year[0]) + Number(year[1]));
+      const B4 = reduceToSingle(Number(year[2]) + Number(year[3]));
+      const M1 = reduceToSingle(sumDigits(day) + sumDigits(month));
+      const M2 = reduceToSingle(sumDigits(year));
+      const TOP = reduceToSingle(M1 + M2);
+
+      // 第二部分：三大延伸碼，各自先算兩個聯合碼，再合成主數。
+      const W1 = reduceToSingle(B1 + M1);
+      const W2 = reduceToSingle(B2 + M1);
+      const workMain = reduceToSingle(W1 + W2);
+
+      const T1 = reduceToSingle(M2 + TOP);
+      const T2 = reduceToSingle(M1 + TOP);
+      const commandMain = reduceToSingle(T1 + T2);
+
+      const F1 = reduceToSingle(B3 + M2);
+      const F2 = reduceToSingle(B4 + M2);
+      const familyMain = reduceToSingle(F1 + F2);
+
+      // 第三部分：檢查主陣列 7 個數字中，1~9 哪些沒有出現。
+      const coreNumbers = [B1, B2, B3, B4, M1, M2, TOP];
+      const coreSet = new Set(coreNumbers);
+      const missingNumbers = Array.from({ length: 9 }, (_, index) => index + 1)
+        .filter((number) => !coreSet.has(number));
+
+      const rawBirthdayDigits = `${day}${month}${year}`.split("").map(Number);
+      const nameStrokeTotal = nameStrokes.reduce((sum, number) => sum + number, 0);
+      const nameTarotNumber = nameStrokeTotal ? reduceToSingle(nameStrokeTotal) : null;
+      const birthdayTotal = sumDigits(rawBirthdayDigits.join(""));
+      const birthdayReduced = reduceToSingle(birthdayTotal);
+      const dayReduced = reduceToSingle(Number(day));
+      const outwardTotal = sumDigits(year);
+      const outwardNumber = reduceToSingle(outwardTotal);
+      const innerTotal = sumDigits(day) + sumDigits(month);
+      const innerNumber = reduceToSingle(innerTotal);
+      const westernSign = getWesternSign(month, day);
+
+      const chart = {
+        name,
+        birthday,
+        age,
+        ageStage: getAgeStage(age),
+        zodiac: getChineseZodiac(year),
+        westernSign,
+        rawBirthdayDigits,
+        nameStrokes,
+        nameStrokeTotal,
+        nameTarotNumber,
+        birthdayTotal,
+        birthdayReduced,
+        dayReduced,
+        outwardTotal,
+        outwardNumber,
+        innerTotal,
+        innerNumber,
+        tarotNumber: TOP,
+        core: { B1, B2, B3, B4, M1, M2, TOP },
+        extensions: {
+          work: {
+            label: "工作、朋友",
+            range: "21~40歲",
+            mainCode: joinNumbers([W1, W2, workMain]),
+            jointA: joinNumbers([B1, M1, W1]),
+            jointB: joinNumbers([B2, M1, W2]),
+            W1,
+            W2,
+            main: workMain
+          },
+          command: {
+            label: "上司下屬、兒女",
+            range: "41~60歲",
+            mainCode: joinNumbers([T1, T2, commandMain]),
+            jointA: joinNumbers([M2, TOP, T1]),
+            jointB: joinNumbers([M1, TOP, T2]),
+            T1,
+            T2,
+            main: commandMain
+          },
+          family: {
+            label: "晚年、家庭",
+            range: "61歲以上",
+            mainCode: joinNumbers([F1, F2, familyMain]),
+            jointA: joinNumbers([B3, M2, F1]),
+            jointB: joinNumbers([B4, M2, F2]),
+            F1,
+            F2,
+            main: familyMain
+          }
+        },
+        innerWhole: {
+          command: joinNumbers([M1, M2, TOP]),
+          start: joinNumbers([B1, B2, M1]),
+          family: joinNumbers([B3, B4, M2])
+        },
+        missingNumbers
+      };
+
+      console.log("生命靈數命盤計算結果", chart);
+      return chart;
+    }
+
+    function createCell(className, label, value, isMain = false) {
+      return `
+        <div class="number-cell ${className}${isMain ? " main" : ""}">
+          <span class="cell-name">${label}</span>
+          <span class="cell-value">${value}</span>
+        </div>
+      `;
+    }
+
+    function renderExtensionCard(title, data) {
+      return `
+        <article class="extension-card">
+          <div class="extension-title">${title}<br>${data.label}<br>${data.range}</div>
+          <div class="extension-row"><span>主碼</span><strong>${data.mainCode}</strong></div>
+          <div class="extension-row"><span>聯合碼</span><strong>${data.jointA}</strong></div>
+          <div class="extension-row"><span>聯合碼</span><strong>${data.jointB}</strong></div>
+        </article>
+      `;
+    }
+
+    function renderTimeline(title, data, meaning) {
+      return `
+        <article class="code-box">
+          <div class="code-main">
+            <span class="code-title">${title}</span>
+            <span class="code-number">${data.main}</span>
+          </div>
+          <p class="small-text">${data.range}：${meaning.text}</p>
+          <div class="code-pairs">
+            <span class="pill">主碼 ${data.mainCode}</span>
+            <span class="pill">聯合碼 ${data.jointA}</span>
+            <span class="pill">聯合碼 ${data.jointB}</span>
+          </div>
+        </article>
+      `;
+    }
+
+    function renderMeaning(number) {
+      const meaning = explainNumber(number);
+      return `
+        <article class="meaning-card">
+          <strong>${meaning.title}</strong>
+          <p>${meaning.text}</p>
+        </article>
+      `;
+    }
+
+    function renderResults(chart) {
+      const { core, extensions, missingNumbers } = chart;
+      const safeName = escapeHtml(chart.name);
+      const mainMeaning = explainNumber(chart.tarotNumber);
+      const nameTarot = chart.nameTarotNumber
+        ? `${chart.nameStrokeTotal} -> ${chart.nameTarotNumber}`
+        : "未填筆畫";
+      const missingHtml = missingNumbers.length
+        ? missingNumbers.map((number) => `<span class="pill">${number} ${explainNumber(number).title.slice(2)}</span>`).join("")
+        : `<span class="pill">無空缺</span>`;
+      const digitHtml = chart.rawBirthdayDigits.map((number) => `<span class="digit">${number}</span>`).join("");
+      const strokeHtml = chart.nameStrokes.length
+        ? chart.nameStrokes.map((number) => `<span class="pill gold">${number}畫</span>`).join("")
+        : `<span class="pill gold">可選填</span>`;
+
+      results.innerHTML = `
+        <div class="result-grid">
+          <section class="section">
+            <h2 class="section-title">基本資訊</h2>
+            <div class="overview">
+              <div class="info-box">
+                <span class="label">姓名 / 年齡</span>
+                <span class="value">${safeName} / ${chart.age}歲</span>
+              </div>
+              <div class="info-box">
+                <span class="label">生日主命數</span>
+                <span class="value large">${chart.tarotNumber}</span>
+              </div>
+              <div class="info-box">
+                <span class="label">姓名塔羅數字</span>
+                <span class="value">${nameTarot}</span>
+              </div>
+              <div class="info-box">
+                <span class="label">目前階段</span>
+                <span class="value">${chart.ageStage}</span>
+              </div>
+            </div>
+          </section>
+
+          <section class="section">
+            <h2 class="section-title">生日原始碼</h2>
+            <div class="birthday-digits">${digitHtml}</div>
+          </section>
+
+          <section class="section">
+            <h2 class="section-title">全字型命盤</h2>
+            <div class="chart-layout">
+              <div class="chart-side left">
+                ${renderExtensionCard("起始碼延伸出去", extensions.work)}
+              </div>
+              <div class="chart">
+                ${createCell("top", "TOP 主命", core.TOP, true)}
+                ${createCell("m1", "M1 內心", core.M1)}
+                ${createCell("m2", "M2 外在", core.M2)}
+                ${createCell("b1", "B1 日左", core.B1)}
+                ${createCell("b2", "B2 月", core.B2)}
+                ${createCell("b3", "B3 年前", core.B3)}
+                ${createCell("b4", "B4 年後", core.B4)}
+              </div>
+              <div class="chart-side right">
+                ${renderExtensionCard("坐鎮碼延伸出去", extensions.command)}
+                ${renderExtensionCard("家庭碼延伸出去", extensions.family)}
+              </div>
+            </div>
+          </section>
+
+          <section class="section">
+            <h2 class="section-title">三段人生主題</h2>
+            <div class="timeline">
+              ${renderTimeline("工作碼", extensions.work, explainNumber(extensions.work.main))}
+              ${renderTimeline("坐鎮碼 / 部屬碼", extensions.command, explainNumber(extensions.command.main))}
+              ${renderTimeline("家庭碼", extensions.family, explainNumber(extensions.family.main))}
+            </div>
+          </section>
+
+          <section class="section">
+            <h2 class="section-title">全字型內彙整</h2>
+            <div class="plain-grid">
+              <div class="plain-box">
+                <span class="label">坐鎮碼</span>
+                <span class="value">${chart.innerWhole.command}</span>
+              </div>
+              <div class="plain-box">
+                <span class="label">起始碼（工作碼）</span>
+                <span class="value">${chart.innerWhole.start}</span>
+              </div>
+              <div class="plain-box">
+                <span class="label">家庭碼</span>
+                <span class="value">${chart.innerWhole.family}</span>
+              </div>
+            </div>
+          </section>
+
+          <section class="section">
+            <h2 class="section-title">常見輔助資訊</h2>
+            <div class="plain-grid">
+              <div class="plain-box">
+                <span class="label">生日數 / 潛意識數</span>
+                <span class="value">${Number(chart.birthday.slice(8, 10))} -> ${chart.dayReduced}</span>
+              </div>
+              <div class="plain-box">
+                <span class="label">外顯數（年份位數）</span>
+                <span class="value">${chart.outwardTotal} -> ${chart.outwardNumber}</span>
+              </div>
+              <div class="plain-box">
+                <span class="label">內心碼（日月位數）</span>
+                <span class="value">${chart.innerTotal} -> ${chart.innerNumber}</span>
+              </div>
+              <div class="plain-box">
+                <span class="label">生肖</span>
+                <span class="value">${chart.zodiac}</span>
+              </div>
+              <div class="plain-box">
+                <span class="label">星座數</span>
+                <span class="value">${chart.westernSign.name} ${chart.westernSign.number}</span>
+              </div>
+              <div class="plain-box">
+                <span class="label">姓名筆畫</span>
+                <span class="keyword-list">${strokeHtml}</span>
+              </div>
+            </div>
+          </section>
+
+          <section class="section">
+            <h2 class="section-title">內空缺數</h2>
+            <div class="missing-box">
+              <div class="missing-list">${missingHtml}</div>
+              <p class="small-text">空缺數可以看成比較不習慣使用的能力，不代表不好，而是提醒你可以慢慢補足。</p>
+            </div>
+          </section>
+
+          <section class="section">
+            <h2 class="section-title">平實解讀</h2>
+            <div class="summary-box">
+              <p class="summary-line">你的生日主命數是 <strong>${chart.tarotNumber}</strong>，主題偏向「${mainMeaning.title.slice(2)}」。${mainMeaning.text}</p>
+              <p class="summary-line">21~40歲可觀察工作碼 <strong>${extensions.work.main}</strong>，41~60歲看坐鎮碼 <strong>${extensions.command.main}</strong>，61歲後看家庭碼 <strong>${extensions.family.main}</strong>。</p>
+            </div>
+            <div class="meaning-grid">
+              ${renderMeaning(chart.tarotNumber)}
+              ${renderMeaning(extensions.work.main)}
+              ${renderMeaning(extensions.command.main)}
+              ${renderMeaning(extensions.family.main)}
+            </div>
+          </section>
+        </div>
+      `;
+    }
+
+    renderThemeOptions();
+
+    form.addEventListener("submit", (event) => {
+      event.preventDefault();
+      message.textContent = "";
+
+      const formData = new FormData(form);
+      const name = String(formData.get("name")).trim();
+      const birthday = String(formData.get("birthday")).trim();
+      const nameStrokes = String(formData.get("nameStrokes")).trim();
+
+      if (!name || !birthday) {
+        message.textContent = "請填寫姓名與出生年月日。";
+        return;
+      }
+
+      try {
+        const chart = calculateChart(name, birthday, nameStrokes);
+        renderResults(chart);
+      } catch (error) {
+        message.textContent = error.message;
+        console.error(error);
+      }
+    });
+  </script>
+</body>
+</html>
